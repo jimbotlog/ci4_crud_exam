@@ -2,56 +2,71 @@
 
 namespace App\Controllers;
 
-use App\Models\UserModel;
 use CodeIgniter\Controller;
 
 class AuthController extends BaseController
 {
-    // 1. Display the Login Form view
     public function login()
     {
-        // If the user is already logged in, redirect them straight to the profile page
         if (session()->get('user')) {
-            return redirect()->to('/profile');
+            return $this->redirectBasedOnRole(session()->get('user')['role']);
         }
         return view('auth/login');
     }
 
-    // 2. Process the Login Form Submission
     public function authenticate()
     {
         $session = session();
-        $model = new UserModel();
-
         $email = $this->request->getPost('email');
         $password = $this->request->getPost('password');
 
-        // Look for the user in the database by email
-        $user = $model->where('email', $email)->first();
+        $db = \Config\Database::connect();
+        
+        // JOIN operation pulling roles.name securely alongside user data attributes
+        $user = $db->table('users')
+                   ->select('users.*, roles.name as role_name')
+                   ->join('roles', 'roles.id = users.role_id', 'left')
+                   ->where('users.email', $email)
+                   ->get()
+                   ->getRowArray();
 
         if ($user) {
-            // Verify password (supports plain text or hashed password checking)
-            $passwordCheck = ($password === $user['password'] || password_verify($password, $user['password']));
-            
-            if ($passwordCheck) {
-                // Set the session array data required by your Profile filter
+            // Note: Support both plain text for testing accounts or password_hash
+            if ($password === $user['password'] || password_verify($password, $user['password'])) {
+                
+                // Strict nesting session requirement from instructions
                 $session->set('user', [
                     'id'    => $user['id'],
                     'name'  => $user['name'],
-                    'email' => $user['email']
+                    'email' => $user['email'],
+                    'role'  => $user['role_name'] ?? 'student' // Fallback assignment
                 ]);
-                return redirect()->to('/profile');
+
+                return $this->redirectBasedOnRole($user['role_name']);
             }
         }
 
-        // If credentials match fails, return back with an error alert flag
-        return redirect()->back()->with('error', 'Invalid login email or password parameters.');
+        return redirect()->back()->with('error', 'Invalid credentials provided.');
     }
 
-    // 3. Log Out and clear session structures
+    private function redirectBasedOnRole($role)
+    {
+        return match($role) {
+            'admin', 'teacher' => redirect()->to('/dashboard'),
+            'student'          => redirect()->to('/student/dashboard'),
+            default            => redirect()->to('/login'),
+        };
+    }
+
     public function logout()
     {
         session()->destroy();
         return redirect()->to('/login');
+    }
+
+    // Step 6 required endpoint method
+    public function unauthorized()
+    {
+        return view('errors/unauthorized');
     }
 }

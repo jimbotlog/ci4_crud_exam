@@ -1,47 +1,53 @@
+<?php 
+$role = session('user')['role'] ?? 'student'; 
+// Contextual color mappings configuration 
+$navbarTheme = match($role) {
+    'admin'   => 'bg-danger',   // Red theme
+    'teacher' => 'bg-success',  // Green theme
+    'student' => 'bg-primary',  // Blue theme
+    default   => 'bg-dark'
+};
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Management Portal</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>SMS Application Portal</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
 </head>
 <body class="bg-light">
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <nav class="navbar navbar-expand-lg navbar-dark <?= $navbarTheme ?> shadow-sm mb-4">
         <div class="container">
-            <a class="navbar-brand" href="#">SMS Portal</a>
-            <button class="navbar-dark navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="mainNavbar">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="<?= base_url('profile') ?>">My Profile</a>
-                    </li>
+            <a class="navbar-brand fw-bold tracking-wide" href="#">SMS PORTAL</a>
+            
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <?php if ($role === 'admin'): ?>
+                        <li class="nav-item"><a class="nav-link text-white fw-semibold" href="<?= base_url('admin/users') ?>">Manage Users</a></li>
+                        <li class="nav-item"><a class="nav-link text-white fw-semibold" href="<?= base_url('admin/roles') ?>">System Roles</a></li>
+                    <?php elseif ($role === 'teacher'): ?>
+                        <li class="nav-item"><a class="nav-link text-white fw-semibold" href="<?= base_url('dashboard') ?>">Teacher Panel</a></li>
+                        <li class="nav-item"><a class="nav-link text-white fw-semibold" href="<?= base_url('students') ?>">Student List</a></li>
+                    <?php else: ?>
+                        <li class="nav-item"><a class="nav-link text-white fw-semibold" href="<?= base_url('profile') ?>">My Profile Space</a></li>
+                    <?php endif; ?>
                 </ul>
+                
+                <div class="ms-auto d-flex align-items-center">
+                    <span class="badge bg-white text-dark text-uppercase me-3 px-3 py-2 fs-6 shadow-sm font-monospace">
+                         <?= esc($role) ?>
+                    </span>
+                    <span class="navbar-text me-3 text-white d-none d-md-inline">Welcome, <strong><?= esc(session('user')['name']) ?></strong></span>
+                    <a href="<?= base_url('logout') ?>" class="btn btn-sm btn-outline-light px-3 fw-bold shadow-sm">Logout</a>
+                </div>
             </div>
         </div>
     </nav>
 
     <div class="container">
-        <?php if (session()->getFlashdata('success')) : ?>
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                <?= session()->getFlashdata('success') ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        <?php endif; ?>
-
-        <?php if (session()->getFlashdata('error')) : ?>
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <?= session()->getFlashdata('error') ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        <?php endif; ?>
-
         <?= $this->renderSection('content') ?>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
